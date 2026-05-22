@@ -1029,6 +1029,50 @@ export const getSystemPromptDefinitions = ():
 };
 
 /**
+ * Metadata needed to locate a system prompt inside a Claude Code binary and
+ * reconstruct its baseline content.
+ *
+ * Unlike the structure returned by `loadSystemPromptsWithRegex`, this contains
+ * no references to local markdown files, so it can be used without the
+ * caller's `~/.tweakcc/system-prompts` directory being populated.
+ */
+export interface SystemPromptMatcher {
+  id: string;
+  name: string;
+  description: string;
+  regex: string;
+  pieces: string[];
+  identifiers: (number | string)[];
+  identifierMap: Record<string, string>;
+}
+
+/**
+ * Returns matcher metadata for every system prompt known for the preloaded
+ * version. Requires `preloadStringsFile` to have been called for `ccVersion`.
+ *
+ * Returns `null` if the strings file has not been preloaded or was preloaded
+ * for a different version.
+ */
+export const getSystemPromptMatchers = (
+  ccVersion: string,
+  buildTime?: string
+): SystemPromptMatcher[] | null => {
+  if (!globalStringsFile || globalCachedVersion !== ccVersion) {
+    return null;
+  }
+
+  return globalStringsFile.prompts.map(prompt => ({
+    id: prompt.id,
+    name: prompt.name,
+    description: prompt.description,
+    regex: buildSearchRegexFromPieces(prompt.pieces, ccVersion, buildTime),
+    pieces: prompt.pieces,
+    identifiers: prompt.identifiers,
+    identifierMap: prompt.identifierMap,
+  }));
+};
+
+/**
  * Builds a regex pattern from pieces array that will match the original content in cli.js.
  * The regex captures the actual variable names used in the current CC version.
  *

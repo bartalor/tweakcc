@@ -7,6 +7,7 @@ import {
   escapeDepthZeroBackticks,
 } from '../systemPromptSync';
 import { setAppliedHash, computeMD5Hash } from '../systemPromptHashIndex';
+import { detectUnicodeEscaping, extractBuildTime } from '../binaryMetadata';
 
 /**
  * Result of applying system prompts
@@ -15,28 +16,6 @@ export interface SystemPromptsResult {
   newContent: string;
   results: PatchResult[];
 }
-
-/**
- * Detects if the cli.js file uses Unicode escape sequences for non-ASCII characters.
- * This is common in Bun native executables.
- */
-const detectUnicodeEscaping = (content: string): boolean => {
-  // Look for Unicode escape sequences like \u2026 in string literals
-  // We'll check for a pattern that suggests intentional escaping of common non-ASCII chars
-  const unicodeEscapePattern = /\\u[0-9a-fA-F]{4}/;
-  return unicodeEscapePattern.test(content);
-};
-
-/**
- * Extracts the BUILD_TIME value from cli.js content.
- * BUILD_TIME is an ISO 8601 timestamp like "2025-12-09T19:43:43Z"
- */
-const extractBuildTime = (content: string): string | undefined => {
-  const match = content.match(
-    /\bBUILD_TIME:"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)"/
-  );
-  return match ? match[1] : undefined;
-};
 
 /**
  * Apply system prompt customizations to cli.js content
